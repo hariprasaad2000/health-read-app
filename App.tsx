@@ -33,16 +33,17 @@ export default function App() {
 
 function TodayScreen() {
   const [result, setResult] = useState<HealthResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const asking = useRef(true);
 
   const load = useCallback(async () => {
     try {
       setResult(await health.readToday());
-      setError(null);
+      setError(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      console.warn('Reading health data failed', e);
+      setError(true);
     }
   }, []);
 
@@ -58,7 +59,8 @@ function TodayScreen() {
           current.workouts !== null;
         if (!hasEverything) await health.requestAccess();
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        console.warn('Asking for health access failed', e);
+        setError(true);
       }
       asking.current = false;
       await load();
@@ -103,7 +105,7 @@ function TodayScreen() {
             <Text style={styles.title}>Today</Text>
             <Text style={styles.date}>{formatDate(new Date())}</Text>
           </View>
-          {error && <Notice title="Could not read your health data" body={error} />}
+          {error && <Notice title="Could not read your health data" body="Pull down to try again." />}
           {result?.status === 'unavailable' && (
             <Notice title="Health data is not available" body={result.message} />
           )}
@@ -131,7 +133,7 @@ function TodayScreen() {
                   showSettings
                 />
               )}
-              <Text style={styles.sectionTitle}>Workouts</Text>
+              {data.workouts && <Text style={styles.sectionTitle}>Workouts</Text>}
               {data.workouts && data.workouts.length > 0 && <DayTimeline workouts={data.workouts} />}
             </>
           )}
